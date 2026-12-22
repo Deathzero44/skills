@@ -1,0 +1,4 @@
+interface:
+  display_name: "skills-update（更新仓库 Skill）"
+  short_description: "按原渠道更新 Deathzero44/skills 的 Skill，保留本地用户文件"
+  default_prompt: "使用 $skills-update，检查并更新 Deathzero44/skills 安装的 Skill，保留本地用户文件。"

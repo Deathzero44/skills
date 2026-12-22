@@ -1,0 +1,47 @@
+name: Main Integrity Checks
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install pinned Claude Code CLI
+        run: npm install --global @anthropic-ai/claude-code@2.1.221
+
+      - name: Validate manifests with Claude Code
+        run: |
+          claude plugin validate . --strict
+          claude plugin validate .claude-plugin/plugin.json --strict
+
+      - name: Verify skill metadata and marketplace scope
+        run: |
+          python3 tools/check-skill-metadata.py
+          python3 tools/check-marketplace-scope.py
+
+      - name: Verify release version consistency
+        run: |
+          python3 tools/check-release-versions.py
+
+      - name: Run tool and update-check tests
+        run: |
+          python3 tools/test-release.py
+          bash tools/test-skills-update-check.sh

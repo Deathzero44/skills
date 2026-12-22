@@ -1,0 +1,42 @@
+{
+  "name": "deathzero-skills",
+  "owner": {
+    "name": "Deathzero44"
+  },
+  "metadata": {
+    "description": "Deathzero44 的 Skill 集合：读取 X 帖子与评论区，并提供仓库更新入口。",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "read-x-post",
+      "description": "读取 X (Twitter) 帖子正文、评论区与搜索结果。当用户发送 x.com 或 twitter.com 帖子链接要求总结、查看、看评论区，或要求在 X 上搜索内容时使用。",
+      "source": "./skills/read-x-post",
+      "strict": true,
+      "version": "0.1.0",
+      "category": "content-reading",
+      "keywords": [
+        "x",
+        "twitter",
+        "read-x-post",
+        "fxtwitter",
+        "chinese"
+      ]
+    },
+    {
+      "name": "skills-update",
+      "description": "更新 Deathzero44/skills 仓库安装的 Skill，并保留本地用户文件与其他 Skill。用户要求更新、升级、检查 skills 版本，或在更新提醒后回复 1 时使用。",
+      "source": "./skills/skills-update",
+      "strict": true,
+      "version": "0.1.0",
+      "category": "workflow-infrastructure",
+      "keywords": [
+        "skills",
+        "update",
+        "upgrade",
+        "maintenance",
+        "chinese"
+      ]
+    }
+  ]
+}

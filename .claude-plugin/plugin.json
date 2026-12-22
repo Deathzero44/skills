@@ -1,0 +1,21 @@
+{
+  "name": "deathzero-skills",
+  "displayName": "Deathzero44 Skills",
+  "description": "Deathzero44 的 Skill 集合完整入口。包含 read-x-post 与 skills-update 两个 Skill。",
+  "version": "0.1.0",
+  "author": {
+    "name": "Deathzero44"
+  },
+  "repository": "https://github.com/Deathzero44/skills",
+  "license": "MIT",
+  "keywords": [
+    "skills",
+    "read-x-post",
+    "skills-update",
+    "chinese"
+  ],
+  "skills": [
+    "./skills/read-x-post",
+    "./skills/skills-update"
+  ]
+}
