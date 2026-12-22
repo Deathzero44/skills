@@ -4,7 +4,7 @@
     "name": "Deathzero44"
   },
   "metadata": {
-    "description": "Deathzero44 的 Skill 集合：读取 X 帖子与评论区，并提供仓库更新入口。",
+    "description": "Deathzero44 的 Skill 集合：读取 X 帖子、检查更新，并从剪贴板图片搜索相似素材。",
     "version": "0.1.0"
   },
   "plugins": [
@@ -35,6 +35,22 @@
         "update",
         "upgrade",
         "maintenance",
+        "chinese"
+      ]
+    },
+    {
+      "name": "clipboard-image-search",
+      "description": "将 Windows 剪贴板图片上传到 Google Lens、Pinterest 和花瓣查找相似图片；用户要求从当前剪贴板图片以图搜图时使用。",
+      "source": "./skills/clipboard-image-search",
+      "strict": true,
+      "version": "0.1.0",
+      "category": "image-search",
+      "keywords": [
+        "clipboard",
+        "image-search",
+        "google-lens",
+        "pinterest",
+        "huaban",
         "chinese"
       ]
     }
