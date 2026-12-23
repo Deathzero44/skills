@@ -1,20 +1,20 @@
 ---
 name: read-x-post
-description: 读取 X (Twitter) 帖子正文、评论区与搜索结果。当用户发送 x.com 或 twitter.com 帖子链接要求总结、查看、看评论区，或要求在 X 上搜索内容时使用。
+description: 读取 X (Twitter) 帖子正文、评论区、搜索结果与书签。当用户发送 x.com 或 twitter.com 帖子链接要求总结、查看、看评论区，或要求在 X 上搜索内容、读取书签/时间线时使用。
 ---
 
 # 读取 X (Twitter) 帖子、评论区与搜索结果
 
 链接格式：`https://x.com/<user>/status/<id>`（或 `twitter.com`），`<id>` 是数字帖子 ID。
 
-## 方法总览（2026-12-21 实测）
+## 方法总览
 
 | 需求 | 首选方法 | 说明 |
 | :--- | :--- | :--- |
 | 单帖正文 / 引用 / 媒体 / X Article | **FxTwitter v2 API** | 免费免 Key、免登录、最快 |
 | 某条帖子的评论区 / 长串 | **FxTwitter v2 `/2/conversation/{id}`** | 免登录，默认按点赞排序，支持 cursor 翻页 |
-| 搜索、关注列表关键词、书签/历史 | **Orca 内嵌浏览器** | 复用已登录的 X 会话；也可作为评论区兜底 |
-| 普通网页 / 单帖主帖 / 搜索页快速浏览 | opencode `browse` MCP | 后台 Edge 标签组；**抓不到 X 单帖评论区**（见下） |
+| 搜索、关注列表关键词、书签/历史、时间线、用户资料 | **OpenCLI (`opencli twitter`)** | 复用真实浏览器登录态，结构化输出，省 Token |
+| 以上失败或需要完整渲染页交互 | **Orca 内嵌浏览器（兜底）** | 复用 Orca 内嵌浏览器登录态，读取渲染后页面 |
 | 高频批量 / 官方数据（未接入） | X 官方 API 按量付费 | 约 $0.005/公开帖，支持搜索/时间线/评论 |
 
 ## 1. FxTwitter v2 API（免登录，读主帖 / 评论区 / X Article）
@@ -28,7 +28,7 @@ description: 读取 X (Twitter) 帖子正文、评论区与搜索结果。当用
   - 翻页：把 `cursor.bottom` 作为 `cursor` 查询参数再请求
 - 线程：`/2/thread/{id}`
 - 用户相关：`/2/profile/{handle}/statuses`、`/2/profile/{handle}/articles`、`/2/profile/{handle}/media` 等
-- 搜索：`/2/search` 目前官方文档标注 **不可用**（实测算 503），搜索请走浏览器
+- 搜索：`/2/search` 目前官方文档标注 **不可用**（实测返回 503），搜索请走第 3 步 OpenCLI
 
 ```powershell
 # 主帖 + 评论区（按点赞排序）
@@ -43,7 +43,45 @@ $r.replies | ForEach-Object { "$($_.author.screen_name): $($_.text) [likes=$($_.
 - 删帖、私密号拿不到是正常的，抓不到时停下来问用户。
 - 旧版 `https://api.fxtwitter.com/<user>/status/<id>` 仍可用，但优先 v2，避免漏掉 X Article 等新字段。
 
-## 2. Orca 内嵌浏览器（搜索 / 书签 / 登录态页面，也用于评论区兜底）
+## 2. OpenCLI（搜索 / 书签 / 时间线 / 登录态结构化读取）
+
+使用本机 `opencli` 2.x Browser Bridge（复用当前已登录的浏览器会话，结构化 JSON/Markdown 输出）。遇到异常先跑 `opencli doctor` 确认 `extensionConnected: true`。
+
+常用只读命令（默认输出 JSON，可加 `-f md` / `-f plain` / `-f table`）：
+
+```powershell
+# 检查登录态
+opencli twitter whoami
+
+# 搜索推文（支持 --from / --has / --exclude / --product）
+opencli twitter search '<query>'
+# 搜索关注列表关键词示例
+opencli twitter search '<keyword> filter:follows'
+
+# 单帖线程 + 回复 / 长文章导出 Markdown
+opencli twitter thread <tweet-id>
+opencli twitter article <tweet-id>
+
+# 书签与书签夹
+opencli twitter bookmarks
+opencli twitter bookmark-folders
+opencli twitter bookmark-folder <folder-id>
+
+# 时间线 / 用户主页 / 列表 / 趋势 / 通知
+opencli twitter timeline --type following
+opencli twitter tweets <username>
+opencli twitter profile <username>
+opencli twitter lists
+opencli twitter list-tweets <listId>
+opencli twitter trending
+```
+
+- 只做只读查询；不要擅自调用 `post`、`reply`、`like`、`bookmark`、`follow` 等写操作。
+- 全部参数可随时用 `opencli twitter --help -f json` 查询。
+
+## 3. Orca 内嵌浏览器（兜底）
+
+当 FxTwitter v2 或 `opencli` 连接失败、或需要人工目视完整渲染页面/滚动补抓评论时，使用 Orca 内嵌浏览器兜底：
 
 ```powershell
 orca tab create --url '<x_url>' --json    # 取 result.browserPageId
@@ -58,12 +96,6 @@ orca tab close --page <pageId>
 - **书签页**：打开 `https://x.com/i/bookmarks`（实际会落在 `/i/history` 的“书签”标签）
 - `snapshot` 里每个 `article` 是一条主帖或回复（含作者、正文、互动数），过滤掉 Starlink 等广告；滚动后会加载更多回复。
 - 页面登录态已保存在 Orca 内嵌浏览器；若出现登录截断，提示用户在 Orca 浏览器里登录一次 X。
-
-## 3. OpenCode Browse MCP（后台 Edge，不抢前台）
-
-- 适合：单帖主帖、搜索结果页、书签列表页、普通网页自动化。
-- 用法：`execute` 中 `page.goto` + `waitForSelector('article')` + `page.evaluate` 取所有 `article` 的 `innerText`；完成后用 `tabs(action="close", tab=<tabId>)` 关闭标签页。
-- **限制：抓不到 X 单帖的评论区。** 原因：browse 的标签页在折叠的 Agents 分组里后台打开，`document.visibilityState === "hidden"`，X 的回复对话懒加载不会挂载（实测 DOM 只有主帖 1 个 `article`，页面高度约 1067px）。要评论区请用 FxTwitter v2 `/2/conversation/{id}`，或 Orca 内嵌浏览器。
 
 ## 4. X 官方 API（目前未接入）
 
