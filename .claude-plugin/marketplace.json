@@ -4,8 +4,8 @@
     "name": "Deathzero44"
   },
   "metadata": {
-    "description": "Deathzero44 的 Skill 集合，支持 X 帖子阅读与情报简报、更新检查和剪贴板图片搜索。",
-    "version": "0.1.0"
+    "description": "Deathzero44 的 Skill 集合，支持 X 帖子阅读与情报简报、更新检查、剪贴板图片搜索，以及小众软件论坛/V2EX 等软件社区找软件。",
+    "version": "0.2.0"
   },
   "plugins": [
     {
@@ -13,7 +13,7 @@
       "description": "读取 X (Twitter) 帖子正文、评论区与搜索结果。当用户发送 x.com 或 twitter.com 帖子链接要求总结、查看、看评论区，或要求在 X 上搜索内容时使用。",
       "source": "./skills/read-x-post",
       "strict": true,
-      "version": "0.1.0",
+      "version": "0.2.0",
       "category": "content-reading",
       "keywords": [
         "x",
@@ -28,7 +28,7 @@
       "description": "更新 Deathzero44/skills 仓库安装的 Skill，并保留本地用户文件与其他 Skill。用户要求更新、升级、检查 skills 版本，或在更新提醒后回复 1 时使用。",
       "source": "./skills/skills-update",
       "strict": true,
-      "version": "0.1.0",
+      "version": "0.2.0",
       "category": "workflow-infrastructure",
       "keywords": [
         "skills",
@@ -43,7 +43,7 @@
       "description": "将 Windows 剪贴板图片上传到 Google Lens、Pinterest 和花瓣查找相似图片；用户要求从当前剪贴板图片以图搜图时使用。",
       "source": "./skills/clipboard-image-search",
       "strict": true,
-      "version": "0.1.0",
+      "version": "0.2.0",
       "category": "image-search",
       "keywords": [
         "clipboard",
@@ -59,7 +59,7 @@
       "description": "跟踪多个公开 X 账号并生成中文情报简报。可连接已有 Windows 项目，查看信源、核查补抓和管理本人飞书投递。",
       "source": "./skills/x-intelligence",
       "strict": true,
-      "version": "0.1.0",
+      "version": "0.2.0",
       "category": "content-reading",
       "keywords": [
         "x",
@@ -67,6 +67,22 @@
         "daily-briefing",
         "fxtwitter",
         "opencli",
+        "chinese"
+      ]
+    },
+    {
+      "name": "appinn-forum",
+      "description": "访问软件分享社区找值得一试的软件、应用、开源项目：小众软件论坛（meta.appinn.net）为主，也覆盖 V2EX（分享创造等节点）、GitHub 项目搜索、Hacker News Show HN。当用户说「小众软件」「appinn」「发现频道」「找好用的开源项目」「有没有替代 XX 的软件」「V2EX 上有什么新项目」，或想看某款软件的口碑/评论时使用。只读：搜索、筛选、读帖子全文与评论，不登录、不发帖。",
+      "source": "./skills/appinn-forum",
+      "strict": true,
+      "version": "0.2.0",
+      "category": "content-discovery",
+      "keywords": [
+        "appinn",
+        "v2ex",
+        "forum",
+        "software",
+        "discovery",
         "chinese"
       ]
     }

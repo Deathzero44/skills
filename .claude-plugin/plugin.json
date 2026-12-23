@@ -1,8 +1,8 @@
 {
   "name": "deathzero-skills",
   "displayName": "Deathzero44 Skills",
-  "description": "Deathzero44 的 Skill 集合入口，包含 X 帖子阅读与情报简报、更新检查和剪贴板图片搜索。",
-  "version": "0.1.0",
+  "description": "Deathzero44 的 Skill 集合入口，包含 X 帖子阅读与情报简报、更新检查、剪贴板图片搜索，以及软件社区找软件（appinn-forum）。",
+  "version": "0.2.0",
   "author": {
     "name": "Deathzero44"
   },
@@ -14,12 +14,14 @@
     "skills-update",
     "clipboard-image-search",
     "x-intelligence",
+    "appinn-forum",
     "chinese"
   ],
   "skills": [
     "./skills/read-x-post",
     "./skills/skills-update",
     "./skills/clipboard-image-search",
-    "./skills/x-intelligence"
+    "./skills/x-intelligence",
+    "./skills/appinn-forum"
   ]
 }

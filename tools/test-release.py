@@ -96,26 +96,33 @@ class ReleaseToolTests(unittest.TestCase):
         self.assertEqual(check.returncode, 0, check.stderr)
 
     def test_release_prepare_rejects_invalid_version_or_notice(self) -> None:
+        before = (self.root / "VERSION").read_text(encoding="utf-8").strip()
         bad_version = self.run_script(
             "tools/release.py", "prepare", "1.2", "--notice", "这是一条足够长的用户收益摘要内容用于测试"
         )
         self.assertNotEqual(bad_version.returncode, 0)
         self.assertIn("MAJOR.MINOR.PATCH", bad_version.stderr)
-        self.assertEqual((self.root / "VERSION").read_text(encoding="utf-8").strip(), "0.1.0")
+        self.assertEqual((self.root / "VERSION").read_text(encoding="utf-8").strip(), before)
 
         bad_notice = self.run_script(
             "tools/release.py", "prepare", "1.2.0", "--notice", "太短"
         )
         self.assertNotEqual(bad_notice.returncode, 0)
         self.assertIn("20～80", bad_notice.stderr)
-        self.assertEqual((self.root / "VERSION").read_text(encoding="utf-8").strip(), "0.1.0")
+        self.assertEqual((self.root / "VERSION").read_text(encoding="utf-8").strip(), before)
 
     def test_check_release_versions_detects_drift(self) -> None:
         update_script = self.root / "skills" / "skills-update" / "scripts" / "check-update.sh"
-        text = update_script.read_text(encoding="utf-8").replace(
-            'SKILLS_UPDATE_LOCAL_VERSION="0.1.0"', 'SKILLS_UPDATE_LOCAL_VERSION="9.9.9"'
+        text = update_script.read_text(encoding="utf-8")
+        current = (self.root / "VERSION").read_text(encoding="utf-8").strip()
+        self.assertIn(f'SKILLS_UPDATE_LOCAL_VERSION="{current}"', text)
+        update_script.write_text(
+            text.replace(
+                f'SKILLS_UPDATE_LOCAL_VERSION="{current}"',
+                'SKILLS_UPDATE_LOCAL_VERSION="9.9.9"',
+            ),
+            encoding="utf-8",
         )
-        update_script.write_text(text, encoding="utf-8")
 
         check = self.run_script("tools/check-release-versions.py")
         self.assertNotEqual(check.returncode, 0)

@@ -1,5 +1,5 @@
 {
-  "version": "0.1.0",
-  "notice": "新增仓库说明与更新 Skill，集中列出可安装的 Skill 并提供到期检查，更新时保留本地用户文件。",
+  "version": "0.2.0",
+  "notice": "新增 appinn-forum 技能，覆盖小众软件论坛、V2EX、GitHub 与 Hacker News 找软件",
   "details_url": "https://github.com/Deathzero44/skills/commits/main"
 }

@@ -1,6 +1,6 @@
 # Deathzero44/skills
 
-[![Version](https://img.shields.io/badge/version-0.1.0-2563EB.svg?style=flat-square)](VERSION)
+[![Version](https://img.shields.io/badge/version-0.2.0-2563EB.svg?style=flat-square)](VERSION)
 [![License](https://img.shields.io/badge/license-MIT-16A34A.svg?style=flat-square)](LICENSE)
 
 Deathzero44 的 Agent Skill 集合仓库。所有 Skill 都可以通过 Skills CLI 或 Claude Code 插件市场安装；仓库自带更新检查、发布版本同步和 CI 校验。
@@ -9,7 +9,7 @@ Deathzero44 的 Agent Skill 集合仓库。所有 Skill 都可以通过 Skills C
 
 这个仓库按 `skills/<skill-name>/SKILL.md` 组织每个 Skill。每个 Skill 都是写给 Agent 的做事方法，安装后在对话里按 `description` 触发。
 
-仓库提供四个 Skill。`read-x-post` 用于阅读单帖及评论，`x-intelligence` 用于跟踪一组账号并生成中文简报。`skills-update` 负责检查和更新本仓库，`clipboard-image-search` 用于从剪贴板图片查找相似素材。
+仓库提供五个 Skill。`read-x-post` 用于阅读单帖及评论，`x-intelligence` 用于跟踪一组账号并生成中文简报。`skills-update` 负责检查和更新本仓库，`clipboard-image-search` 用于从剪贴板图片查找相似素材，`appinn-forum` 用于从小众软件论坛、V2EX、GitHub 与 Hacker News 找软件与开源项目。
 
 国内访问较慢时，可以只安装需要的单个 Skill：
 
@@ -33,6 +33,7 @@ claude plugin install read-x-post@deathzero-skills
 claude plugin install skills-update@deathzero-skills
 claude plugin install clipboard-image-search@deathzero-skills
 claude plugin install x-intelligence@deathzero-skills
+claude plugin install appinn-forum@deathzero-skills
 ```
 
 **更新：**
@@ -50,6 +51,7 @@ claude plugin install x-intelligence@deathzero-skills
 | `skills-update` | 检查并更新本仓库安装的 Skill，保留本地用户文件与其他 Skill | [skills/skills-update/SKILL.md](skills/skills-update/SKILL.md) |
 | `clipboard-image-search` | 将 Windows 剪贴板图片用于 Google Lens、Pinterest 和花瓣相似图片搜索 | [skills/clipboard-image-search/SKILL.md](skills/clipboard-image-search/SKILL.md) |
 | `x-intelligence` | 汇总多个公开 X 账号的动态，生成中文简报并标明原帖、时间和抓取覆盖 | [skills/x-intelligence/SKILL.md](skills/x-intelligence/SKILL.md) |
+| `appinn-forum` | 访问小众软件论坛、V2EX、GitHub、Hacker News 找软件与开源项目，读帖子全文与评论；只读 | [skills/appinn-forum/SKILL.md](skills/appinn-forum/SKILL.md) |
 
 ### 使用 X 情报简报
 
@@ -96,6 +98,9 @@ skills/
   x-intelligence/SKILL.md
   x-intelligence/scripts/collect.py
   x-intelligence/scripts/project.ps1
+  appinn-forum/SKILL.md
+  appinn-forum/scripts/appinn_forum.py
+  appinn-forum/scripts/other_forums.py
   skills-update/scripts/check-update.sh
 tools/
   release.py
