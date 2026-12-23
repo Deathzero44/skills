@@ -4,7 +4,7 @@
     "name": "Deathzero44"
   },
   "metadata": {
-    "description": "Deathzero44 的 Skill 集合：读取 X 帖子、检查更新，并从剪贴板图片搜索相似素材。",
+    "description": "Deathzero44 的 Skill 集合，支持 X 帖子阅读与情报简报、更新检查和剪贴板图片搜索。",
     "version": "0.1.0"
   },
   "plugins": [
@@ -51,6 +51,22 @@
         "google-lens",
         "pinterest",
         "huaban",
+        "chinese"
+      ]
+    },
+    {
+      "name": "x-intelligence",
+      "description": "跟踪多个公开 X 账号并生成中文情报简报。可连接已有 Windows 项目，查看信源、核查补抓和管理本人飞书投递。",
+      "source": "./skills/x-intelligence",
+      "strict": true,
+      "version": "0.1.0",
+      "category": "content-reading",
+      "keywords": [
+        "x",
+        "twitter",
+        "daily-briefing",
+        "fxtwitter",
+        "opencli",
         "chinese"
       ]
     }

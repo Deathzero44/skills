@@ -9,7 +9,7 @@ Deathzero44 的 Agent Skill 集合仓库。所有 Skill 都可以通过 Skills C
 
 这个仓库按 `skills/<skill-name>/SKILL.md` 组织每个 Skill。每个 Skill 都是写给 Agent 的做事方法，安装后在对话里按 `description` 触发。
 
-当前仓库有三个 Skill：`read-x-post`（读取 X 帖子和评论区）、`skills-update`（检查并更新本仓库）与 `clipboard-image-search`（把剪贴板图片发送到 Google Lens、Pinterest 和花瓣查找相似图片）。
+仓库提供四个 Skill。`read-x-post` 用于阅读单帖及评论，`x-intelligence` 用于跟踪一组账号并生成中文简报。`skills-update` 负责检查和更新本仓库，`clipboard-image-search` 用于从剪贴板图片查找相似素材。
 
 国内访问较慢时，可以只安装需要的单个 Skill：
 
@@ -32,6 +32,7 @@ claude plugin marketplace add Deathzero44/skills
 claude plugin install read-x-post@deathzero-skills
 claude plugin install skills-update@deathzero-skills
 claude plugin install clipboard-image-search@deathzero-skills
+claude plugin install x-intelligence@deathzero-skills
 ```
 
 **更新：**
@@ -48,6 +49,17 @@ claude plugin install clipboard-image-search@deathzero-skills
 | `read-x-post` | 读取 X (Twitter) 帖子正文、评论区与搜索结果，支持 FxTwitter v2、Orca 内嵌浏览器与官方 API 四种方法 | [skills/read-x-post/SKILL.md](skills/read-x-post/SKILL.md) |
 | `skills-update` | 检查并更新本仓库安装的 Skill，保留本地用户文件与其他 Skill | [skills/skills-update/SKILL.md](skills/skills-update/SKILL.md) |
 | `clipboard-image-search` | 将 Windows 剪贴板图片用于 Google Lens、Pinterest 和花瓣相似图片搜索 | [skills/clipboard-image-search/SKILL.md](skills/clipboard-image-search/SKILL.md) |
+| `x-intelligence` | 汇总多个公开 X 账号的动态，生成中文简报并标明原帖、时间和抓取覆盖 | [skills/x-intelligence/SKILL.md](skills/x-intelligence/SKILL.md) |
+
+### 使用 X 情报简报
+
+```bash
+npx -y skills add Deathzero44/skills -g --skill x-intelligence
+```
+
+安装后可以说「用 x-intelligence 汇总 OpenAI 和 AnthropicAI 过去 24 小时的公开动态，附原帖链接，先给我预览」。
+
+轻量模式只需 Python 3.10+，提供 12 个示例账号，支持自选账号。它通过 FxTwitter API 和 RSS 采样，由当前 Agent 整理简报。已有独立 X 情报系统的 Windows 用户还可以[绑定本机项目](skills/x-intelligence/references/windows.md)，使用自己的信源、OpenCLI 补抓、阅读反馈和飞书投递。安装 Skill 不会创建定时任务或自动发送消息。
 
 ## 贡献与开发校验
 
@@ -66,6 +78,7 @@ claude plugin install clipboard-image-search@deathzero-skills
    python3 tools/check-marketplace-scope.py
    python3 tools/check-release-versions.py
    python3 tools/test-release.py
+   python3 tools/test-x-intelligence.py
    bash tools/test-skills-update-check.sh
    claude plugin validate .
    ```
@@ -80,6 +93,9 @@ skills/
   skills-update/SKILL.md
   clipboard-image-search/SKILL.md
   clipboard-image-search/scripts/export-clipboard-image.ps1
+  x-intelligence/SKILL.md
+  x-intelligence/scripts/collect.py
+  x-intelligence/scripts/project.ps1
   skills-update/scripts/check-update.sh
 tools/
   release.py
@@ -87,6 +103,7 @@ tools/
   check-skill-metadata.py
   check-marketplace-scope.py
   test-release.py
+  test-x-intelligence.py
   test-skills-update-check.sh
 .claude-plugin/
   marketplace.json
