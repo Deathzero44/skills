@@ -9,7 +9,7 @@ Deathzero44 的 Agent Skill 集合仓库。所有 Skill 都可以通过 Skills C
 
 这个仓库按 `skills/<skill-name>/SKILL.md` 组织每个 Skill。每个 Skill 都是写给 Agent 的做事方法，安装后在对话里按 `description` 触发。
 
-仓库提供五个 Skill。`read-x-post` 用于阅读单帖及评论，`x-intelligence` 用于跟踪一组账号并生成中文简报。`skills-update` 负责检查和更新本仓库，`clipboard-image-search` 用于从剪贴板图片查找相似素材，`appinn-forum` 用于从小众软件论坛、V2EX、GitHub 与 Hacker News 找软件与开源项目。
+仓库提供五个 Skill。`read-x-post` 用于阅读单帖及评论，`x-intelligence` 用于跟踪一组账号并生成中文简报。`skills-update` 负责检查和更新本仓库，`clipboard-image-search` 用于从剪贴板图片查找相似素材，`info-radar` 用于从小众软件论坛、V2EX、GitHub 与 Hacker News 找软件与开源项目。
 
 国内访问较慢时，可以只安装需要的单个 Skill：
 
@@ -33,7 +33,7 @@ claude plugin install read-x-post@deathzero-skills
 claude plugin install skills-update@deathzero-skills
 claude plugin install clipboard-image-search@deathzero-skills
 claude plugin install x-intelligence@deathzero-skills
-claude plugin install appinn-forum@deathzero-skills
+claude plugin install info-radar@deathzero-skills
 ```
 
 **更新：**
@@ -51,7 +51,7 @@ claude plugin install appinn-forum@deathzero-skills
 | `skills-update` | 检查并更新本仓库安装的 Skill，保留本地用户文件与其他 Skill | [skills/skills-update/SKILL.md](skills/skills-update/SKILL.md) |
 | `clipboard-image-search` | 将 Windows 剪贴板图片用于 Google Lens、Pinterest 和花瓣相似图片搜索 | [skills/clipboard-image-search/SKILL.md](skills/clipboard-image-search/SKILL.md) |
 | `x-intelligence` | 汇总多个公开 X 账号的动态，生成中文简报并标明原帖、时间和抓取覆盖 | [skills/x-intelligence/SKILL.md](skills/x-intelligence/SKILL.md) |
-| `appinn-forum` | 访问小众软件论坛、V2EX、GitHub、Hacker News 找软件与开源项目，读帖子全文与评论；只读 | [skills/appinn-forum/SKILL.md](skills/appinn-forum/SKILL.md) |
+| `info-radar` | 个人信息库：从小众软件论坛、V2EX、LINUX DO、NodeSeek、GitHub、Hacker News、Product Hunt、Reddit、GetFoss 查软件、羊毛福利、资讯与评测；只读 | [skills/info-radar/SKILL.md](skills/info-radar/SKILL.md) |
 
 ### 使用 X 情报简报
 
@@ -98,9 +98,9 @@ skills/
   x-intelligence/SKILL.md
   x-intelligence/scripts/collect.py
   x-intelligence/scripts/project.ps1
-  appinn-forum/SKILL.md
-  appinn-forum/scripts/appinn_forum.py
-  appinn-forum/scripts/other_forums.py
+  info-radar/SKILL.md
+  info-radar/scripts/appinn_forum.py
+  info-radar/scripts/other_forums.py
   skills-update/scripts/check-update.sh
 tools/
   release.py

@@ -4,7 +4,7 @@
     "name": "Deathzero44"
   },
   "metadata": {
-    "description": "Deathzero44 的 Skill 集合，支持 X 帖子阅读与情报简报、更新检查、剪贴板图片搜索，以及小众软件论坛/V2EX 等软件社区找软件。",
+    "description": "Deathzero44 的 Skill 集合：X 帖子阅读与情报简报、更新检查、剪贴板图片搜索，以及 info-radar 个人信息库（软件 / 羊毛 / 资讯多站查询）。",
     "version": "0.2.0"
   },
   "plugins": [
@@ -71,18 +71,20 @@
       ]
     },
     {
-      "name": "appinn-forum",
-      "description": "访问软件分享社区找值得一试的软件、应用、开源项目：小众软件论坛（meta.appinn.net）为主，也覆盖 V2EX（分享创造等节点）、GitHub 项目搜索、Hacker News Show HN。当用户说「小众软件」「appinn」「发现频道」「找好用的开源项目」「有没有替代 XX 的软件」「V2EX 上有什么新项目」，或想看某款软件的口碑/评论时使用。只读：搜索、筛选、读帖子全文与评论，不登录、不发帖。",
-      "source": "./skills/appinn-forum",
+      "name": "info-radar",
+      "description": "个人信息库 / 信息雷达：只读查询多社区的软件、开源项目、羊毛福利、科技资讯与评测（小众软件论坛、V2EX、LINUX DO、NodeSeek、GitHub、Hacker News、Product Hunt、Reddit、GetFoss）。当用户说「有什么好软件」「找开源项目」「最近有什么福利/羊毛」「看看今天热帖」「有没有替代 XX 的」「信息库」时使用。只读：不登录、不发帖。",
+      "source": "./skills/info-radar",
       "strict": true,
       "version": "0.2.0",
       "category": "content-discovery",
       "keywords": [
+        "info-radar",
         "appinn",
         "v2ex",
+        "linuxdo",
         "forum",
         "software",
-        "discovery",
+        "deals",
         "chinese"
       ]
     }

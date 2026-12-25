@@ -1,9 +1,9 @@
 ---
-name: appinn-forum
-description: 访问软件分享社区找值得一试的软件、应用、开源项目：主力是小众软件论坛（meta.appinn.net，Appinn 官方论坛），也覆盖 V2EX（分享创造等节点）、GitHub 项目搜索、Hacker News Show HN。当用户说「小众软件」「小众软件论坛」「appinn」「发现频道」「去论坛看看有什么好软件」「找个好用的开源项目」「最近有什么新工具」「有没有替代 XX 的软件」「论坛里大家推荐的」「搜一下论坛的 XX」「V2EX 上有什么新项目」，或想看某款软件在论坛的口碑/评论时使用。只读：搜索、筛选、读帖子全文与评论，不登录、不发帖。
+name: info-radar
+description: 个人"信息库 / 信息雷达"：只读查询多个社区的软件、开源项目、羊毛福利、科技资讯与评测——小众软件论坛（Appinn）、V2EX、LINUX DO、NodeSeek、GitHub、Hacker News、Product Hunt、Reddit、GetFoss。当用户说「有什么好软件」「找开源项目」「最近有什么福利/羊毛」「看看今天热帖」「有没有替代 XX 的」「V2EX 上有什么新项目」「信息库」，或想看某款软件的口碑/评论时使用。只读：搜索、筛选、读帖子全文与评论，不登录、不发帖。
 ---
 
-# 软件分享社区：找软件、看口碑
+# 信息库 / 信息雷达：软件、羊毛、资讯与口碑
 
 主力是**小众软件论坛**（Discourse 站点，`https://meta.appinn.net`，对 AI 友好：`https://meta.appinn.net/t/<id>.md` 直接返回帖子 Markdown，JSON 接口免登录，发现频道 6000+ 帖）。另有三个补充来源：**V2EX**（独立开发者很活跃，`分享创造` 节点 4 万+ 帖）、**GitHub 项目搜索**、**Hacker News Show HN**。
 
@@ -14,8 +14,8 @@ description: 访问软件分享社区找值得一试的软件、应用、开源�
 两个脚本（Python 3，只用标准库，只读 GET），输出 JSON 到 stdout（UTF-8），Windows 控制台用 `python <script> ...` 直接跑：
 
 ```powershell
-python "C:\Users\54687\.agents\skills\appinn-forum\scripts\appinn_forum.py"  <command> [options]   # 小众软件论坛
-python "C:\Users\54687\.agents\skills\appinn-forum\scripts\other_forums.py"  <site> ...          # V2EX / GitHub / HN
+python "C:\Users\54687\.agents\skills\info-radar\scripts\appinn_forum.py"  <command> [options]   # 小众软件论坛
+python "C:\Users\54687\.agents\skills\info-radar\scripts\other_forums.py"  <site> ...          # V2EX / GitHub / HN
 ```
 
 ### 小众软件论坛（appinn_forum.py）
