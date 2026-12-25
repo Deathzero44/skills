@@ -17,6 +17,8 @@ import datetime as dt
 import html
 import json
 import re
+import shutil
+import subprocess
 import sys
 import time
 import urllib.error
@@ -34,13 +36,21 @@ V2EX_NODES = {
     "opensource": "开源软件",
     "starter": "创造者",
     "ai-tools": "AI Tools",
+    "agent": "AI Agent",
     "tools": "工具",
     "programmer": "程序员",
+    "deals": "优惠信息",
+    "free": "免费赠送",
+    "coupon-hunting": "薅羊毛",
+    "freebie": "薅羊毛",
+    "qna": "问与答",
 }
 # V2EX node aliases the user may say in Chinese.
 V2EX_NODE_ALIASES = {
     "分享创造": "create", "分享发现": "share", "软件": "software",
     "开源软件": "opensource", "创造者": "starter", "程序员": "programmer",
+    "优惠信息": "deals", "免费赠送": "free", "薅羊毛": "coupon-hunting",
+    "问与答": "qna",
 }
 
 
@@ -51,12 +61,12 @@ class FetchError(RuntimeError):
 # --------------------------------------------------------------------------
 # HTTP
 # --------------------------------------------------------------------------
-def _get(url, tries=2, timeout=30):
+def _get(url, tries=2, timeout=30, accept=None):
     last = None
     for attempt in range(tries):
         req = urllib.request.Request(url, headers={
             "User-Agent": UA,
-            "Accept": "application/json, text/plain, */*",
+            "Accept": accept or "application/json, text/plain, */*",
             "Accept-Language": "zh-CN,zh;q=0.9",
         })
         try:
@@ -348,6 +358,295 @@ def cmd_hackernews(args):
 
 
 # --------------------------------------------------------------------------
+# Product Hunt (Atom feed)
+# --------------------------------------------------------------------------
+def _ph_entries():
+    import xml.etree.ElementTree as ET
+    root = ET.fromstring(_get("https://www.producthunt.com/feed",
+                              accept="application/atom+xml, application/xml, text/xml, */*"))
+    ns = {"a": "http://www.w3.org/2005/Atom"}
+    out = []
+    for e in root.findall("a:entry", ns):
+        title = (e.findtext("a:title", default="", namespaces=ns) or "").strip()
+        link_el = e.find("a:link", ns)
+        url = link_el.get("href") if link_el is not None else ""
+        content = e.findtext("a:content", default="", namespaces=ns) or ""
+        tag_m = re.search(r"(?is)<p[^>]*>(.*?)</p>", content)
+        tagline = html_to_text(tag_m.group(1)).strip() if tag_m else ""
+        if not tagline:
+            tagline = re.sub(r"\s*Discussion\s*\|\s*Link\s*$", "", html_to_text(content, 200)).strip()
+        web_m = re.search(r'href="([^"]*producthunt\.com/r/p/[^"]+)"', content)
+        website = html.unescape(web_m.group(1)) if web_m else None
+        out.append({
+            "name": title,
+            "tagline": tagline,
+            "url": url,
+            "website": website,
+            "author": (e.findtext("a:author/a:name", default="", namespaces=ns) or "").strip(),
+            "published": _iso_iso(e.findtext("a:published", default="", namespaces=ns)),
+        })
+    return out
+
+
+def cmd_producthunt(args):
+    items = _ph_entries()
+    if args.keyword:
+        kw = args.keyword.lower()
+        items = [i for i in items if kw in (i["name"] + " " + i["tagline"]).lower()]
+    if args.since_days:
+        cut = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=args.since_days)
+        keep = []
+        for i in items:
+            try:
+                d = dt.datetime.strptime(i["published"], "%Y-%m-%d %H:%M UTC").replace(tzinfo=dt.timezone.utc)
+                if d >= cut:
+                    keep.append(i)
+            except (TypeError, ValueError):
+                keep.append(i)
+        items = keep
+    items = items[:args.limit] if args.limit else items
+    return {"source": "Product Hunt / 最新产品", "query": {"keyword": args.keyword},
+            "total_returned": len(items), "projects": items}
+
+
+# --------------------------------------------------------------------------
+# Reddit (via opencli browser: direct JSON is 403 on this network)
+# --------------------------------------------------------------------------
+def _run_opencli(args, timeout=60):
+    exe = shutil.which("opencli")
+    if not exe:
+        raise FetchError("opencli not found (Reddit blocks direct requests; use opencli browser)")
+    cmdline = '"' + exe + '" ' + " ".join('"' + a.replace('"', '\\"') + '"' for a in args)
+    try:
+        r = subprocess.run(cmdline, shell=True, capture_output=True, text=True,
+                           encoding="utf-8", errors="replace", timeout=timeout)
+    except (subprocess.TimeoutExpired, OSError) as e:
+        raise FetchError(f"opencli failed: {e}")
+    return r.stdout or ""
+
+
+def _opencli_env(stdout):
+    idx = stdout.find("Update available")
+    if idx >= 0:
+        stdout = stdout[:idx]
+    start = stdout.find("{")
+    if start < 0:
+        return None
+    try:
+        return json.loads(stdout[start:])
+    except ValueError:
+        return None
+
+
+def _reddit_body(url, session):
+    _run_opencli(["browser", "open", url, "--session", session, "--window", "background"])
+    for _ in range(10):
+        time.sleep(1.5)
+        env = _opencli_env(_run_opencli(["browser", "eval", "document.body.innerText", "--session", session]))
+        if env and env.get("ok") and isinstance(env.get("data"), str):
+            body = env["data"]
+            if '"children"' in body:
+                return body
+    return None
+
+
+REDDIT_SEARCH_JS = (
+    "Array.from(document.querySelectorAll('a[href*=\"/comments/\"]'))"
+    ".map(function(a){return a.getAttribute('href')+'\\t'+a.innerText.trim().replace(/\\s+/g,' ')})"
+    ".slice(0,40).join('\\n')"
+)
+
+
+def _reddit_search_html(s, query, sort, t, session):
+    """Reddit 的 search.json 会被拦截；改走 HTML 搜索页，再用 JS 取结果链接。"""
+    url = (f"https://www.reddit.com/r/{s}/search/?q={urllib.parse.quote(query)}"
+           f"&restrict_sr=1&sort={sort}&t={t}")
+    _run_opencli(["browser", "open", url, "--session", session, "--window", "background"])
+    for _ in range(8):
+        time.sleep(1.5)
+        env = _opencli_env(_run_opencli(["browser", "eval", REDDIT_SEARCH_JS, "--session", session]))
+        if env and env.get("ok") and isinstance(env.get("data"), str) and "/comments/" in env["data"]:
+            rows = []
+            seen = set()
+            for line in env["data"].split("\n"):
+                parts = line.split("\t", 1)
+                href = parts[0].strip()
+                title = parts[1].strip() if len(parts) > 1 else ""
+                m = re.search(r"/comments/([a-z0-9]+)/", href)
+                if not m or m.group(1) in seen or not title:
+                    continue
+                seen.add(m.group(1))
+                rows.append({
+                    "title": title,
+                    "subreddit": s,
+                    "reddit_url": "https://www.reddit.com" + href if href.startswith("/") else href,
+                    "score": None, "comments": None,
+                    "note": "搜索结果（HTML 页无分数）",
+                })
+            if rows:
+                return rows
+    return []
+
+
+def cmd_reddit(args):
+    subs = [s.strip().strip("/") for s in (args.subreddit or "software").split(",") if s.strip()]
+    out = []
+    for s in subs:
+        session = "appinn-rd"
+        if args.query:
+            try:
+                out.extend(_reddit_search_html(s, args.query, args.sort, args.time, session))
+            finally:
+                _run_opencli(["browser", "close", "--session", session])
+            continue
+        if args.sort == "top":
+            url = f"https://www.reddit.com/r/{s}/top/.json?t={args.time}&limit=25"
+        else:
+            url = f"https://www.reddit.com/r/{s}/{args.sort}/.json?limit=25"
+        body = None
+        try:
+            body = _reddit_body(url, session)
+        finally:
+            _run_opencli(["browser", "close", "--session", session])
+        if not body:
+            raise FetchError(f"Reddit page did not return JSON for r/{s} (login/verification needed)")
+        data = json.loads(body)
+        for c in ((data.get("data") or {}).get("children") or []):
+            p = c.get("data") or {}
+            if p.get("stickied"):
+                continue
+            permalink = p.get("permalink") or ""
+            external = p.get("url") or ""
+            out.append({
+                "title": p.get("title"),
+                "subreddit": p.get("subreddit"),
+                "author": p.get("author"),
+                "score": p.get("score"),
+                "comments": p.get("num_comments"),
+                "created": _iso_ts(p.get("created_utc")),
+                "reddit_url": ("https://www.reddit.com" + permalink) if permalink.startswith("/") else permalink,
+                "link": external if external and not p.get("is_self") else None,
+                "flair": p.get("link_flair_text"),
+                "excerpt": html_to_text(p.get("selftext") or "", 220),
+            })
+    if args.keyword:
+        kw = args.keyword.lower()
+        out = [o for o in out if kw in ((o["title"] or "") + " " + (o["excerpt"] or "")).lower()]
+    out = out[:args.limit] if args.limit else out
+    return {"source": "Reddit " + ", ".join("r/" + s for s in subs),
+            "query": {"subreddit": args.subreddit, "sort": args.sort, "time": args.time,
+                      "query": args.query, "keyword": args.keyword},
+            "total_returned": len(out), "posts": out}
+
+
+# --------------------------------------------------------------------------
+# GetFoss (free & open-source app directory, Next.js SSR pages)
+# --------------------------------------------------------------------------
+GETFOSS_PLATFORMS = ("windows", "macos", "linux", "android", "ios", "web", "command-line")
+GETFOSS_CATEGORIES = ("ai", "developer", "productivity", "media", "privacy", "system",
+                      "servers", "network", "communication", "graphics", "reading", "games", "other")
+
+
+def _gf_page(path):
+    html = _get("https://getfoss.space" + path, accept="text/html, application/xhtml+xml")
+    return html
+
+
+def _gf_parse_cards(page):
+    out = []
+    for b in page.split('<div class="card app-tile">')[1:]:
+        href = re.search(r'href="(/app/[^"]+)"', b)
+        if not href:
+            continue
+        url = "https://getfoss.space" + href.group(1).split("?")[0]
+        slug = href.group(1).split("?")[0][len("/app/"):]
+        name = re.search(r'<span translate="no">([^<]+)</span>', b)
+        size = re.search(r'<span class="size">([^<]*)</span>', b)
+        ver = re.search(r'<span class="v">([^<]*)</span>', b)
+        lic = re.search(r'<span class="lic"[^>]*aria-label="([^"]*)"', b)
+        cspan = re.search(r'<span class="c">(.*?)</span></span>', b, re.S)
+        cat = re.search(r'<span class="cat-bdg">(.*?)</span>', b, re.S)
+        cat_txt = html.unescape(re.sub(r"<[^>]+>", "", cat.group(1)).strip()) if cat else ""
+        c_txt = html.unescape(re.sub(r"<[^>]+>", "", cspan.group(1)).strip()) if cspan else ""
+        stars = None
+        lang = None
+        if c_txt:
+            parts = c_txt.replace("★", "").split("·", 1)
+            stars = parts[0].strip() or None
+            lang = parts[1].strip() if len(parts) > 1 else None
+        out.append({
+            "name": html.unescape(name.group(1).strip()) if name else slug.split("/")[-1],
+            "slug": slug,
+            "url": url,
+            "github": f"https://github.com/{slug}",
+            "size": size.group(1).strip() if size else None,
+            "version": ver.group(1).strip() if ver else None,
+            "stars": stars,
+            "language": lang,
+            "license": html.unescape(lic.group(1)) if lic else None,
+            "category": cat_txt or None,
+            "recently_updated": 'title="Recently updated"' in b,
+        })
+    return out
+
+
+def cmd_getfoss_list(args):
+    platform = args.platform
+    category = args.category
+    if platform and category:
+        raise SystemExit("getfoss list: --platform 和 --category 只能给一个")
+    if not platform and not category:
+        platform = "windows"
+    path = f"/platform/{platform}" if platform else f"/category/{category}"
+    html = _gf_page(path)
+    items = _gf_parse_cards(html)
+    if args.keyword:
+        kw = args.keyword.lower()
+        items = [i for i in items if kw in (i["name"] + " " + (i["license"] or "") + " " + (i["category"] or "")).lower()]
+    items = items[:args.limit] if args.limit else items
+    return {"source": f"GetFoss / {('platform ' + platform) if platform else ('category ' + category)}",
+            "url": "https://getfoss.space" + path,
+            "query": {"platform": platform, "category": category, "keyword": args.keyword},
+            "total_returned": len(items), "apps": items}
+
+
+def cmd_getfoss_app(args):
+    slug = args.slug.strip().strip("/")
+    if "/" not in slug:
+        raise SystemExit("getfoss app: slug 要写成 owner/repo，如 rustdesk/rustdesk")
+    html = _gf_page(f"/app/{slug}")
+    out = {"slug": slug, "url": f"https://getfoss.space/app/{slug}",
+           "github": f"https://github.com/{slug}"}
+    for blk in re.findall(r'<script type="application/ld\+json">(.*?)</script>', html, re.S):
+        try:
+            j = json.loads(blk)
+        except ValueError:
+            continue
+        items = j if isinstance(j, list) else [j]
+        for it in items:
+            if not isinstance(it, dict) or it.get("@type") != "SoftwareApplication":
+                continue
+            out.update({
+                "name": it.get("name"),
+                "description": it.get("description"),
+                "version": it.get("softwareVersion"),
+                "os": it.get("operatingSystem"),
+                "category": it.get("applicationCategory"),
+                "license": it.get("license"),
+                "download_url": it.get("downloadUrl"),
+                "image": it.get("image"),
+                "updated": _iso_iso(it.get("dateModified")),
+            })
+            break
+        if out.get("description"):
+            break
+    desc = re.search(r'<meta name="description" content="([^"]*)"', html)
+    if desc and not out.get("description"):
+        out["description"] = html.unescape(desc.group(1))
+    return out
+
+
+# --------------------------------------------------------------------------
 # CLI
 # --------------------------------------------------------------------------
 def _print(obj):
@@ -359,7 +658,7 @@ def _print(obj):
 
 
 def main(argv=None):
-    p = argparse.ArgumentParser(description="其他软件分享社区只读读取器（V2EX / GitHub / Hacker News）")
+    p = argparse.ArgumentParser(description="其他软件分享社区只读读取器（V2EX / GitHub / Hacker News / Product Hunt / Reddit / GetFoss）")
     sub = p.add_subparsers(dest="site", required=True)
 
     v = sub.add_parser("v2ex", help="V2EX：节点帖子列表 / 单帖详情")
@@ -395,6 +694,34 @@ def main(argv=None):
     h.add_argument("--min-points", type=int, default=None)
     h.add_argument("--limit", type=int, default=20)
     h.set_defaults(func=cmd_hackernews)
+
+    ph = sub.add_parser("producthunt", help="Product Hunt 最新产品（Atom feed）")
+    ph.add_argument("--keyword", default=None, help="本地按名称/简介过滤")
+    ph.add_argument("--since-days", type=int, default=None)
+    ph.add_argument("--limit", type=int, default=20)
+    ph.set_defaults(func=cmd_producthunt)
+
+    rd = sub.add_parser("reddit", help="Reddit 帖子/板块（经 opencli 浏览器；直连 403）")
+    rd.add_argument("subreddit", nargs="?", default="software",
+                    help="板块名，多个用逗号：software,selfhosted,opensource,Windows11")
+    rd.add_argument("--sort", default="top", choices=["top", "hot", "new", "rising"])
+    rd.add_argument("--time", default="week", choices=["day", "week", "month", "year", "all"])
+    rd.add_argument("--query", default=None, help="板块内搜索关键词")
+    rd.add_argument("--keyword", default=None, help="本地按标题/正文过滤")
+    rd.add_argument("--limit", type=int, default=15)
+    rd.set_defaults(func=cmd_reddit)
+
+    gf = sub.add_parser("getfoss", help="GetFoss：免费开源 App 目录（按平台/分类）")
+    gfsub = gf.add_subparsers(dest="action", required=True)
+    gl = gfsub.add_parser("list", help="平台或分类下的开源 App（默认 windows）")
+    gl.add_argument("--platform", default=None, choices=list(GETFOSS_PLATFORMS))
+    gl.add_argument("--category", default=None, choices=list(GETFOSS_CATEGORIES))
+    gl.add_argument("--keyword", default=None, help="本地按名称/许可证/分类过滤")
+    gl.add_argument("--limit", type=int, default=20)
+    gl.set_defaults(func=cmd_getfoss_list)
+    ga = gfsub.add_parser("app", help="单个 App 详情（JSON-LD）")
+    ga.add_argument("slug", help="owner/repo，如 rustdesk/rustdesk")
+    ga.set_defaults(func=cmd_getfoss_app)
 
     args = p.parse_args(argv)
     try:

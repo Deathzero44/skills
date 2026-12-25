@@ -43,6 +43,7 @@ python "C:\Users\54687\.agents\skills\appinn-forum\scripts\other_forums.py"  <si
 | V2EX 分享发现 | `v2ex list --node share --limit 20` | 泛技术与好物，噪音较多 |
 | V2EX 软件 / 开源软件 | `v2ex list --node software` / `--node opensource` | 帖量小但更对味 |
 | V2EX 节点筛选 | `v2ex list --node create --keyword 工具 --since-days 7` | `--node` 接受英文名或中文（分享创造…）；`--page` 每页 10 条 |
+| V2EX 优惠 / 免费（找羊毛） | `v2ex list --node deals` / `--node free` / `--node coupon-hunting` / `--node freebie` | 优惠信息、免费赠送、薅羊毛 |
 | V2EX 热门 / 最新 | `v2ex list --order hot` / `--order latest` | 不指定 node 时用 |
 | V2EX 单帖 | `v2ex topic <id> --replies 5` | 正文 + 链接 + 回复 |
 | V2EX 节点大全 | `v2ex nodes --limit 30` | 按帖数排序，含分享/软件/开源/工具/AI |
@@ -50,8 +51,35 @@ python "C:\Users\54687\.agents\skills\appinn-forum\scripts\other_forums.py"  <si
 | GitHub 按 topic | `github --topic windows --stars 1000 --language rust` | topic 限定 + 最低 star + 语言 |
 | HN Show HN | `hackernews --show-hn --limit 15` | 最新 Show HN；`hackernews "file manager" --show-hn` 带词搜索 |
 | HN 按热度搜 | `hackernews "markdown editor" --limit 10` | 按相关度（Algolia），带 points/comments |
+| Product Hunt 今日新品 | `producthunt --limit 20` | Atom feed 直连可用：名称 / 一句简介 / PH 页 / 官网跳转 / 作者 / 时间；`--keyword` 过滤，`--since-days` 时间窗 |
+| Reddit 板块热帖 | `reddit software --sort top --time week --limit 15` | 经 opencli 浏览器（直连 403）；多板块 `reddit "software,selfhosted,opensource"`；`--query "词"` 板块内搜索 |
+| GetFoss 开源 App 目录 | `getfoss list --platform windows --limit 20` / `--category ai` | 按平台/分类列免费开源 App（stars / 语言 / 版本 / 许可证 / 分类）；`getfoss app rustdesk/rustdesk` 看单个详情 |
 
 V2EX 的 API 免登录、无 token；GitHub 搜索未认证限 **60 次/小时**（用 `github` 时别循环几十次，一次 10~15 条就够）；HN 的 Algolia 接口无需 key。
+
+Product Hunt 官网 HTML 会 403，只有 **Atom feed**（`https://www.producthunt.com/feed`）能直接读；Reddit 直连 JSON/RSS 全被 403/429 挡，必须走 **opencli 浏览器**（脚本内已处理：`browser open` → `eval document.body.innerText` → 解析 JSON；搜索走 HTML 搜索页，因为 `search.json` 也被拦）。这两个都需要本机有 opencli + 已登录的 Chrome。
+
+GetFoss（getfoss.space）是 Next.js 服务端渲染的开源 App 目录（611 个 App、6 个平台页、13 个分类页），`getfoss list` 解析 `/platform/<p>` 或 `/category/<c>` 页的卡片，`getfoss app` 读 App 页 JSON-LD（描述/版本/许可证/下载链接）。**注意它的 robots.txt**：`/search` 对所有爬虫 Disallow，且 GPTBot/ClaudeBot/CCBot 等 AI bot 全站 Disallow——所以脚本**只用平台/分类页**（不碰 `/search`）；需要站内搜索时让用户自己在浏览器打开，或改用 `opencli browser open "https://getfoss.space/en"`。
+
+## 按需求选板块（先挑板块，再看内容）
+
+用户给的是需求（「找软件」「找羊毛」「看评测」），先落到对应的板块/节点，不要全站乱翻：
+
+| 用户需求 | 小众软件论坛（appinn_forum.py） | V2EX（other_forums.py） | LINUX DO（opencli） | NodeSeek（opencli） | 其他 |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **找软件 / 新工具 / 开源项目** | 发现频道 `list --category faxian`：口碑 `--order likes`，新货 `--order activity --since-days 7`，`--tag 开源项目` / `效率工具` | `v2ex list --node create`（分享创造）、`--node software`、`--node opensource`、`--node starter`、`--node ai-tools`、`--node agent` | 开发调优 `/c/develop/4`、资源荟萃 | Dev `/categories/dev`、技术 `/categories/tech` | GitHub `github "<词>" --topic … --stars …`；HN `hackernews --show-hn --min-points 50` |
+| **找羊毛 / 优惠 / 免费 / 抽奖** | 无专门板块（偶尔在发现频道/讨论分享，别硬找） | `v2ex list --node deals`（优惠信息）、`--node free`（免费赠送）、`--node coupon-hunting` / `--node freebie`（薅羊毛） | 福利羊毛 `/c/welfare/36` | 情报 `/categories/info`（活动/优惠快讯）、日常 `/categories/daily`（抽奖帖多） | — |
+| **看前沿资讯 / 安全动态** | 安全情报 `--category 96`、讨论分享 `--category 6` | `--node share`（分享发现）、`--node openai` | 前沿快讯 `/c/news/34` | 情报 `/categories/info` | HN 关键词搜索 `hackernews "<词>"` |
+| **提问求助 / 求推荐** | 问题求助 `--category 7` | `v2ex list --node qna`（问与答） | 快问快答（标签） | 日常 `/categories/daily` | — |
+| **看评测 / 口碑** | 讨论分享 + 帖子评论 `topic <id> --comments 10` | `v2ex topic <id> --replies 10` | 单帖回复 | 测评 `/categories/review` | — |
+| **二手 / 交易 / 拼车** | — | — | — | 交易 `/categories/trade`、拼车 `/categories/carpool` | — |
+
+- 小众软件论坛分类 id：10 发现频道、7 问题求助、6 讨论分享、96 安全情报。
+- V2EX 节点名写英文或中文都行（`--node 优惠信息` 等价 `--node deals`）；每个节点每页 10 条。
+- LINUX DO、NodeSeek 被 Cloudflare 挡，走文末 opencli 兜底：`opencli browser open "<板块 URL>"`；LINUX DO 卡在「验证成功。正在等待…」时 `eval "location.reload()"` 再等几秒。
+- 用户只给需求、没给站点时：**找软件** = 小众软件发现频道 + V2EX 分享创造；**找羊毛** = V2EX deals/free + LINUX DO 福利羊毛。别把 V2EX `share`/`qna`、NodeSeek `日常` 的水帖混进「找软件」，也别拿技术帖凑「找羊毛」。
+- 英文圈再补两个：**Product Hunt** `producthunt --limit 20`（每日新品榜，适合看 AI/新产品），**Reddit** `reddit "software,selfhosted,opensource" --sort top --time week`（r/software 看重口碑、r/selfhosted 看自托管、r/opensource 看开源）；手机 App 看 r/androidapps。
+- 找**开源**软件再加 **GetFoss**：`getfoss list --platform windows`（或 macos / linux / android / ios / web / command-line），按用途用 `--category ai|developer|productivity|media|privacy|system|servers|network|communication|graphics|reading|games|other`；它按 GitHub star 排，列表里直接带 stars、语言、版本、许可证。
 
 ## 工作流
 
@@ -72,7 +100,15 @@ V2EX 的 API 免登录、无 token；GitHub 搜索未认证限 **60 次/小时**
 
 **「替代 XX / 找 XX 的更好选择」类问题**：先用 `--keyword "<XX>"` 搜一遍，看有没有专门的对比帖/求推荐帖（如「Everything 的同类软件都有哪些」），再对候选逐个 `topic <id> --comments 5` 读正文和评论，确认它到底是不是同一类东西（启动器≠文件搜索、索引≠无索引），把「定位不同」「谁更适合什么场景」写进简介——论坛里这类讨论的价值往往就在于定位辨析。
 
-**跨站点补充**：小众软件搜不到／不够时，`v2ex list --node create --keyword "<词>"` 看开发者自荐，`github "<词>" --sort stars --limit 10` 按 star 找开源实现，`hackernews "<词>" --show-hn` 看英文圈新品。给用户列表时按来源分组，别混成一份没有出处的榜单。
+**跨站点补充：找软件/工具必查顺序**（别只搜一个小众软件就收工——实测「开源 Windows 灵动岛」4 个新项目全在 LINUX DO 首发，只搜论坛会漏一半）：
+
+1. **小众软件论坛**：`list --keyword "<词>" --order likes`（中文口碑）。
+2. **LINUX DO 站内搜索**：`opencli browser open "https://linux.do/search?q=<urlencode 词>"`，卡 Turnstile 就 `eval "location.reload()"` 等几秒，再 `eval "document.body.innerText.slice(0,4000)"` 读结果；开发调优 `/c/develop/4`、资源荟萃也有大量「开源自荐」新项目。
+3. **GitHub**：`github "<词>" --sort stars`，或加 `--topic` / `--stars` 缩范围；未认证搜索限 60 次/小时，撞 403 就用本机已登录的 `gh api "search/repositories?q=..."` / `gh search repos`。license 为 `none` / `NOASSERTION` 的仓库别算「开源」。 想先看现成的开源 App 目录可以 `getfoss list --platform <平台> --keyword "<词>"`（或 `--category`）。
+4. **顺手扫一眼**：`v2ex list --node create --keyword "<词>"`（及 software/opensource/starter）、NodeSeek 搜索 `https://www.nodeseek.com/search?q=<词>`、`hackernews "<词>"` 看英文圈、`producthunt --keyword "<词>"`、`reddit "software,selfhosted,opensource" --query "<词>"`。
+5. 所有站点都没命中或只有低赞/低星时，**如实说「没找到匹配的开源项目」**，别硬凑；给列表时按来源分组、标数字（赞 / 回复 / star / points）并注明渠道。
+
+一个反例账：小众软件返回 2 个（1 个开源 + 1 个闭源）、V2EX 0 条、NodeSeek 只有同一项目另一帖、LINUX DO 补出 DeskGlaze / Shima / LuckyIsland / WinIsland 四个，GitHub 按 star 给出 PixelPerch / BrimDeck / fly-island 等。
 
 ### 3. 用户给了帖子链接 / id
 
