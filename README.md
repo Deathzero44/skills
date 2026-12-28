@@ -9,7 +9,7 @@ Deathzero44 的 Agent Skill 集合仓库。所有 Skill 都可以通过 Skills C
 
 这个仓库按 `skills/<skill-name>/SKILL.md` 组织每个 Skill。每个 Skill 都是写给 Agent 的做事方法，安装后在对话里按 `description` 触发。
 
-仓库提供五个 Skill。`read-x-post` 用于阅读单帖及评论，`x-intelligence` 用于跟踪一组账号并生成中文简报。`skills-update` 负责检查和更新本仓库，`clipboard-image-search` 用于从剪贴板图片查找相似素材，`info-radar` 用于从小众软件论坛、V2EX、GitHub 与 Hacker News 找软件与开源项目。
+仓库提供五个 Skill。`read-x-post` 用于阅读单帖及评论，`x-intelligence` 用于跟踪一组账号并生成中文简报。`skills-update` 负责检查和更新本仓库，`clipboard-image-search` 用于从剪贴板图片查找相似素材，`info-radar` 用于从小众软件论坛、V2EX、GitHub、Hacker News、Chiphell 等社区找软件、开源项目与硬件外设口碑。
 
 国内访问较慢时，可以只安装需要的单个 Skill：
 
@@ -51,7 +51,7 @@ claude plugin install info-radar@deathzero-skills
 | `skills-update` | 检查并更新本仓库安装的 Skill，保留本地用户文件与其他 Skill | [skills/skills-update/SKILL.md](skills/skills-update/SKILL.md) |
 | `clipboard-image-search` | 将 Windows 剪贴板图片用于 Google Lens、Pinterest 和花瓣相似图片搜索 | [skills/clipboard-image-search/SKILL.md](skills/clipboard-image-search/SKILL.md) |
 | `x-intelligence` | 汇总多个公开 X 账号的动态，生成中文简报并标明原帖、时间和抓取覆盖 | [skills/x-intelligence/SKILL.md](skills/x-intelligence/SKILL.md) |
-| `info-radar` | 个人信息库：从小众软件论坛、V2EX、LINUX DO、NodeSeek、GitHub、Hacker News、Product Hunt、Reddit、GetFoss 查软件、羊毛福利、资讯与评测；只读 | [skills/info-radar/SKILL.md](skills/info-radar/SKILL.md) |
+| `info-radar` | 个人信息库：从小众软件论坛、V2EX、LINUX DO、NodeSeek、GitHub、Hacker News、Product Hunt、Reddit、GetFoss、Chiphell 查软件、羊毛福利、资讯评测与硬件外设口碑；只读 | [skills/info-radar/SKILL.md](skills/info-radar/SKILL.md) |
 
 ### 使用 X 情报简报
 

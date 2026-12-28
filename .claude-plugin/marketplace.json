@@ -72,13 +72,14 @@
     },
     {
       "name": "info-radar",
-      "description": "个人信息库 / 信息雷达：只读查询多社区的软件、开源项目、羊毛福利、科技资讯与评测（小众软件论坛、V2EX、LINUX DO、NodeSeek、GitHub、Hacker News、Product Hunt、Reddit、GetFoss）。当用户说「有什么好软件」「找开源项目」「最近有什么福利/羊毛」「看看今天热帖」「有没有替代 XX 的」「信息库」时使用。只读：不登录、不发帖。",
+      "description": "个人信息库 / 信息雷达：只读查询多社区的软件、开源项目、羊毛福利、科技资讯与评测，以及硬件/外设口碑（小众软件论坛、V2EX、LINUX DO、NodeSeek、GitHub、Hacker News、Product Hunt、Reddit、GetFoss、Chiphell）。当用户说「有什么好软件」「找开源项目」「最近有什么福利/羊毛」「看看今天热帖」「有没有替代 XX 的」「信息库」「扩展坞/机箱/显示器买什么」时使用。只读：不登录、不发帖。",
       "source": "./skills/info-radar",
       "strict": true,
       "version": "0.2.0",
       "category": "content-discovery",
       "keywords": [
         "info-radar",
+        "chiphell",
         "appinn",
         "v2ex",
         "linuxdo",

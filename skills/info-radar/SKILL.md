@@ -1,11 +1,11 @@
 ---
 name: info-radar
-description: 个人"信息库 / 信息雷达"：只读查询多个社区的软件、开源项目、羊毛福利、科技资讯与评测——小众软件论坛（Appinn）、V2EX、LINUX DO、NodeSeek、GitHub、Hacker News、Product Hunt、Reddit、GetFoss。当用户说「有什么好软件」「找开源项目」「最近有什么福利/羊毛」「看看今天热帖」「有没有替代 XX 的」「V2EX 上有什么新项目」「信息库」，或想看某款软件的口碑/评论时使用。只读：搜索、筛选、读帖子全文与评论，不登录、不发帖。
+description: 个人"信息库 / 信息雷达"：只读查询多个社区的软件、开源项目、羊毛福利、科技资讯与评测，以及硬件/外设口碑——小众软件论坛（Appinn）、V2EX、LINUX DO、NodeSeek、GitHub、Hacker News、Product Hunt、Reddit、GetFoss、Chiphell。当用户说「有什么好软件」「找开源项目」「最近有什么福利/羊毛」「看看今天热帖」「有没有替代 XX 的」「V2EX 上有什么新项目」「信息库」「扩展坞/机箱/显示器买什么」，或想看某款软件/硬件的口碑/评论时使用。只读：搜索、筛选、读帖子全文与评论，不登录、不发帖。
 ---
 
 # 信息库 / 信息雷达：软件、羊毛、资讯与口碑
 
-主力是**小众软件论坛**（Discourse 站点，`https://meta.appinn.net`，对 AI 友好：`https://meta.appinn.net/t/<id>.md` 直接返回帖子 Markdown，JSON 接口免登录，发现频道 6000+ 帖）。另有三个补充来源：**V2EX**（独立开发者很活跃，`分享创造` 节点 4 万+ 帖）、**GitHub 项目搜索**、**Hacker News Show HN**。
+主力是**小众软件论坛**（Discourse 站点，`https://meta.appinn.net`，对 AI 友好：`https://meta.appinn.net/t/<id>.md` 直接返回帖子 Markdown，JSON 接口免登录，发现频道 6000+ 帖）。另有补充来源：**V2EX**（独立开发者很活跃，`分享创造` 节点 4 万+ 帖）、**GitHub 项目搜索**、**Hacker News Show HN**，以及硬件/数码发烧友论坛 **Chiphell**（硬件开箱、深度评测与长期使用口碑，特别是扩展坞、机箱、电源、显示器、键鼠等外设）。
 
 **最重要的事实**：软件项目都发在发现频道（category id `10`，`faxian.appinn.net` 跳到这里）。那里有开发者自荐、用户分享、开源自荐，带 `windows` / `macos` / `linux` / `android` / `ios` / `chrome` / `ai` / `开源项目` / `效率工具` / `截图` 等标签。按 **点赞数** 排的榜单 = 社区口碑榜，是「好软件」最可靠的信号；按 **最新** 排 = 刚发布的新项目。
 
@@ -15,7 +15,7 @@ description: 个人"信息库 / 信息雷达"：只读查询多个社区的软�
 
 ```powershell
 python "C:\Users\54687\.agents\skills\info-radar\scripts\appinn_forum.py"  <command> [options]   # 小众软件论坛
-python "C:\Users\54687\.agents\skills\info-radar\scripts\other_forums.py"  <site> ...          # V2EX / GitHub / HN
+python "C:\Users\54687\.agents\skills\info-radar\scripts\other_forums.py"  <site> ...          # V2EX / GitHub / HN / Chiphell
 ```
 
 ### 小众软件论坛（appinn_forum.py）
@@ -54,8 +54,12 @@ python "C:\Users\54687\.agents\skills\info-radar\scripts\other_forums.py"  <site
 | Product Hunt 今日新品 | `producthunt --limit 20` | Atom feed 直连可用：名称 / 一句简介 / PH 页 / 官网跳转 / 作者 / 时间；`--keyword` 过滤，`--since-days` 时间窗 |
 | Reddit 板块热帖 | `reddit software --sort top --time week --limit 15` | 经 opencli 浏览器（直连 403）；多板块 `reddit "software,selfhosted,opensource"`；`--query "词"` 板块内搜索 |
 | GetFoss 开源 App 目录 | `getfoss list --platform windows --limit 20` / `--category ai` | 按平台/分类列免费开源 App（stars / 语言 / 版本 / 许可证 / 分类）；`getfoss app rustdesk/rustdesk` 看单个详情 |
+| Chiphell 板块列表 | `chiphell list --fid 146 --limit 20` / `chiphell list --board 电脑讨论 --keyword 扩展坞 --pages 5` | 读 Archiver 板块页：标题 / tid / 链接 / 回复数；`--keyword` 只过滤已抓取页面；置顶公告排在最前 |
+| Chiphell 单帖正文 + 回复 | `chiphell topic 2723055 --posts 30` | 读 Archiver 帖子全文与回复（`--page` 起始页、`--posts` 楼数、`--max-len` 每楼截断）；返回 `total_pages` |
 
 V2EX 的 API 免登录、无 token；GitHub 搜索未认证限 **60 次/小时**（用 `github` 时别循环几十次，一次 10~15 条就够）；HN 的 Algolia 接口无需 key。
+
+**Chiphell** 的 `robots.txt` 禁止抓取 `/search.php`、`/member.php` 等路径，所以脚本**只用允许的 `/archiver/` 页面**（板块列表、帖子正文与回复，免登录）。需要按关键词找 Chiphell 帖子时，先 `web_search "site:chiphell.com <词> 推荐"` 拿 tid，再 `chiphell topic <tid> --posts 30`；或让用户自己在浏览器打开 Chiphell 搜索页。Chiphell 板块 fid：`146` 电脑讨论(新)、`319` 原创分享(新)、`315` 相关讨论、`322` 家居、`328` 交易区、`317` 新品"纽斯"。
 
 Product Hunt 官网 HTML 会 403，只有 **Atom feed**（`https://www.producthunt.com/feed`）能直接读；Reddit 直连 JSON/RSS 全被 403/429 挡，必须走 **opencli 浏览器**（脚本内已处理：`browser open` → `eval document.body.innerText` → 解析 JSON；搜索走 HTML 搜索页，因为 `search.json` 也被拦）。这两个都需要本机有 opencli + 已登录的 Chrome。
 
@@ -68,6 +72,7 @@ GetFoss（getfoss.space）是 Next.js 服务端渲染的开源 App 目录（611 
 | 用户需求 | 小众软件论坛（appinn_forum.py） | V2EX（other_forums.py） | LINUX DO（opencli） | NodeSeek（opencli） | 其他 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **找软件 / 新工具 / 开源项目** | 发现频道 `list --category faxian`：口碑 `--order likes`，新货 `--order activity --since-days 7`，`--tag 开源项目` / `效率工具` | `v2ex list --node create`（分享创造）、`--node software`、`--node opensource`、`--node starter`、`--node ai-tools`、`--node agent` | 开发调优 `/c/develop/4`、资源荟萃 | Dev `/categories/dev`、技术 `/categories/tech` | GitHub `github "<词>" --topic … --stars …`；HN `hackernews --show-hn --min-points 50` |
+| **找硬件 / 外设推荐（扩展坞、机箱、电源、显示器、键鼠…）** | 发现频道搜 `list --keyword "<词>" --order likes`（量少，仅作补充） | `v2ex list --node create --keyword "<词>"` 或 `web_search "site:v2ex.com <词>"` 找帖后 `v2ex topic <id>`（V2EX API 不支持关键词搜索） | — | — | **Chiphell**：`web_search "site:chiphell.com <词>"` 拿 tid → `chiphell topic <tid> --posts 30`；或 `chiphell list --fid 146` / `--fid 319` 按 `--keyword` 过滤已抓取板块页 |
 | **找羊毛 / 优惠 / 免费 / 抽奖** | 无专门板块（偶尔在发现频道/讨论分享，别硬找） | `v2ex list --node deals`（优惠信息）、`--node free`（免费赠送）、`--node coupon-hunting` / `--node freebie`（薅羊毛） | 福利羊毛 `/c/welfare/36` | 情报 `/categories/info`（活动/优惠快讯）、日常 `/categories/daily`（抽奖帖多） | — |
 | **看前沿资讯 / 安全动态** | 安全情报 `--category 96`、讨论分享 `--category 6` | `--node share`（分享发现）、`--node openai` | 前沿快讯 `/c/news/34` | 情报 `/categories/info` | HN 关键词搜索 `hackernews "<词>"` |
 | **提问求助 / 求推荐** | 问题求助 `--category 7` | `v2ex list --node qna`（问与答） | 快问快答（标签） | 日常 `/categories/daily` | — |
@@ -93,6 +98,15 @@ GetFoss（getfoss.space）是 Next.js 服务端渲染的开源 App 目录（611 
 ### 1. 用户没给方向：「最近有什么好软件 / 去论坛看看」
 
 先跑 `list --category faxian --order likes --limit 15`（口碑榜），再 `list --category faxian --order activity --since-days 7 --limit 10`（新鲜货）。挑 5~8 个覆盖不同用途的（系统工具、效率、阅读、AI、开源…），对感兴趣的用 `topic <id>` 取链接和正文再介绍。
+
+### 1.5 用户问硬件 / 外设推荐（扩展坞、机箱、电源、显示器、键鼠…）
+
+硬件口碑看 **Chiphell** + **V2EX**，小众软件论坛只作补充：
+
+1. **找帖**：先 `web_search "site:chiphell.com <词> 推荐"`（如 `site:chiphell.com 桌面扩展坞 推荐`）和 `web_search "site:v2ex.com <词> 推荐"` 拿帖子 tid/id；或直接列 Chiphell 板块最新帖 `chiphell list --fid 146 --limit 20`。
+2. **读帖**：`chiphell topic <tid> --posts 30` 读正文和回复（评测/开箱帖在 `fid 319`，讨论在 `fid 146`）；V2EX 用 `v2ex topic <id> --replies 15`。
+3. **汇总**：按品牌/型号列网友的真实使用反馈（稳定、发热、烧主板、风扇噪音、价格），写清是“某位网友的体验”并附原帖链接；硬件帖没有点赞数，**用回复数/楼层数和具体发言，不要编造点赞数**。
+4. Chiphell 的站内搜索页是 robots 禁止抓取的；脚本不碰 `search.php`。没有 `web_search` 时让用户在浏览器搜索，或 `opencli browser open "https://www.chiphell.com/search.php?mod=forum&srchtxt=<urlencode 词>"` 读结果。
 
 ### 2. 用户给了需求：「找能替代 Typora 的」「找 Windows 截图工具」
 
@@ -143,6 +157,8 @@ V2EX 节点翻页用 `--page`（每页 10 条）；GitHub 用 `--limit`（最多
 - 置顶帖（`pinned`）和带「高级推广」标签的付费推广帖默认被过滤；用户明确要看才加 `--include-pinned` / `--include-promo`。
 - V2EX / GitHub / HN 的条目沿用同一结构：标题后写「回复数」（V2EX）/「star」（GitHub）/「points」（HN），「论坛帖」换成该站的链接，「官网/GitHub」用 `links`/`homepage`/`url`。**来源必须写明**（如「来源：V2EX · 分享创造」），别让用户以为是论坛帖。
 - 用中文回答，简洁分点，别把 JSON 原样倒给用户。
+- Chiphell 帖子没有点赞数：用回复数/楼层数与真实发言内容，不编造点赞；来源写明「Chiphell」。
+- 硬件/外设推荐同时给**品牌型号 + 网友评价（含槽点）+ 原帖链接**；自己没验证过的参数标“按帖中说法”。
 
 ## 接口与坑（排查用）
 
@@ -153,6 +169,7 @@ V2EX 节点翻页用 `--page`（每页 10 条）；GitHub 用 `--limit`（最多
 - 帖子 id 不在 1..100000 的常规范围会 404；分类名写错会列出全部分类。
 - 论坛规则：发现频道帖子第一行常是「软件名称 / 一句简介 / 应用平台 / 推荐类型 / 是否收费 / 应用简介」模板；`【开发者自荐】` `【开源自荐】` 前缀是开发者发的，`appinned` 标签 = 已被小众软件收录。
 - 站点差异：V2EX 的 `/api/topics/show.json?node_name=<node>` 每页 10 条（`&p=N` 翻页）、没有点赞字段，热度看 `replies`；`/api/topics/hot.json`、`/api/topics/latest.json` 全站各 1 份。GitHub 搜索未认证 **60 次/小时**；HN 用 `hn.algolia.com`。**LINUX DO 和 NodeSeek 被 Cloudflare 拦截**（`403` /「Just a moment…」），普通请求拿不到数据，见下方兜底。
+- **Chiphell**：脚本只走官方 Archiver（`https://www.chiphell.com/archiver/fid-<fid>.html?page=N`、`tid-<id>.html?page=N`），返回服务端纯 HTML，免登录、无需 JS。板块列表每页约 48 条（前 6~10 条是站务/版规等置顶公告，没有特殊标记，按标题辨认），只有标题/tid/回复数，**没有作者、日期、点赞数**；`--keyword` 是本地按标题过滤，只匹配抓到的页。帖子页每页 30 楼，帖子正文是纯文本（图片只剩 alt/链接文字），没有作者资料与点赞；`--posts` 大于一页时会自动翻页。`search.php` 被 robots.txt 禁止抓取，别在脚本里请求；也不要并发刷 Archiver。若 Archiver 改版导致解析为 0 条，`topic` 会报 FetchError，改用 `opencli browser extract` 兜底。
 - 站外入口：`https://www.appinn.com`（主站文章）、`https://x.appinn.com`（发现频道快照）、`https://faxian.appinn.net`（跳转到发现频道）；V2EX `https://www.v2ex.com`。
 
 ## 兜底：opencli 浏览器（接口失败 / 要登录态时）

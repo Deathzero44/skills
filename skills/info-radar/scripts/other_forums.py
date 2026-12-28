@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Multi-forum reader for the appinn-forum skill.
+"""Multi-forum reader for the info-radar skill.
 
 Read-only helper covering other software-sharing communities besides
 小众软件论坛.  Sites:
@@ -8,6 +8,10 @@ Read-only helper covering other software-sharing communities besides
   v2ex      V2EX (www.v2ex.com)        public JSON API, no login
   github    GitHub project search      api.github.com/search (60 req/h without token)
   hackernews Hacker News "Show HN"     hn.algolia.com public API
+  producthunt Product Hunt new products Atom feed
+  reddit    Reddit (via opencli browser)
+  getfoss   GetFoss open-source directory
+  chiphell  Chiphell (hardware/digital forum, archiver pages only)
 
 The 小众软件论坛 reader lives in appinn_forum.py and is used for that site.
 Everything here is GET only and prints UTF-8 JSON to stdout.
@@ -647,6 +651,259 @@ def cmd_getfoss_app(args):
 
 
 # --------------------------------------------------------------------------
+# Chiphell (hardware / digital enthusiast forum; Archiver pages only)
+#
+# www.chiphell.com/robots.txt disallows /search.php and /forum.php crawling,
+# so this adapter only reads /archiver/ pages (thread + board lists).
+# For keyword search use web_search "site:chiphell.com <词>" or let the user
+# search in their browser, then read the thread with `chiphell topic <tid>`.
+# --------------------------------------------------------------------------
+CHIPHELL_BASE = "https://www.chiphell.com"
+CHIPHELL_ARCHIVER = CHIPHELL_BASE + "/archiver/"
+CHIPHELL_FORUMS = {
+    "146": "电脑讨论(新)",
+    "319": "原创分享(新)",
+    "315": "相关讨论",
+    "322": "家居",
+    "328": "交易区",
+    "317": '新品"纽斯"',
+}
+CHIPHELL_FORUM_ALIASES = {
+    "电脑讨论": "146", "电脑讨论(新)": "146", "电脑讨论新": "146", "讨论": "146",
+    "原创分享": "319", "原创分享(新)": "319", "原创分享新": "319", "分享": "319",
+    "相关讨论": "315", "家居": "322",
+    "交易区": "328", "交易": "328",
+    "新品纽斯": "317", "新品": "317", '新品"纽斯"': "317",
+}
+
+
+def _chiphell_fid(value):
+    if not value:
+        return "146"
+    raw = str(value).strip()
+    if raw.isdigit():
+        return raw
+    if raw in CHIPHELL_FORUM_ALIASES:
+        return CHIPHELL_FORUM_ALIASES[raw]
+    low = raw.lower().replace(" ", "")
+    for alias, fid in CHIPHELL_FORUM_ALIASES.items():
+        if alias.lower() == low:
+            return fid
+    raise SystemExit(
+        "chiphell: 未知板块 %r；可用 fid 或名称：%s"
+        % (value, "、".join(f"{k}={v}" for k, v in CHIPHELL_FORUMS.items()))
+    )
+
+
+def _chiphell_clean(raw):
+    text = html.unescape(re.sub(r"<[^>]+>", "", raw or ""))
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def _chiphell_pages(page_html):
+    nums = [int(n) for n in re.findall(r"[?&](?:amp;)?page=(\d+)", page_html or "")]
+    return max(nums) if nums else 1
+
+
+def _chiphell_list_page(fid, page):
+    url = CHIPHELL_ARCHIVER + f"fid-{fid}.html"
+    if page > 1:
+        url += f"?page={page}"
+    page_html = _get(url, accept="text/html, application/xhtml+xml")
+    topics = []
+    for m in re.finditer(
+        r'<li><a href="tid-(\d+)\.html">(.*?)</a>\s*(?:\((\d+)\s*篇回复\))?',
+        page_html,
+        re.S,
+    ):
+        tid = int(m.group(1))
+        title = _chiphell_clean(m.group(2))
+        if not title:
+            continue
+        replies = int(m.group(3)) if m.group(3) else 0
+        topics.append({
+            "id": tid,
+            "title": title,
+            "url": f"{CHIPHELL_BASE}/thread-{tid}-1-1.html",
+            "archiver_url": f"{CHIPHELL_ARCHIVER}tid-{tid}.html",
+            "replies": replies,
+        })
+    return topics, _chiphell_pages(page_html)
+
+
+def cmd_chiphell_list(args):
+    fid = _chiphell_fid(args.board or args.fid)
+    forum_name = CHIPHELL_FORUMS.get(fid, fid)
+    start_page = max(1, args.page)
+    pages = max(1, args.pages)
+    seen = set()
+    topics = []
+    total_pages = None
+    for page_no in range(start_page, start_page + pages):
+        page_topics, page_total = _chiphell_list_page(fid, page_no)
+        total_pages = page_total if total_pages is None else max(total_pages, page_total)
+        if not page_topics:
+            break
+        for t in page_topics:
+            if t["id"] not in seen:
+                seen.add(t["id"])
+                topics.append(t)
+        if page_no >= page_total:
+            break
+    if args.keyword:
+        kw = args.keyword.lower()
+        topics = [t for t in topics if kw in t["title"].lower()]
+    total_found = len(topics)
+    if args.limit:
+        topics = topics[:args.limit]
+    return {
+        "source": "Chiphell / " + forum_name,
+        "url": CHIPHELL_ARCHIVER + f"fid-{fid}.html",
+        "query": {
+            "fid": fid,
+            "board": forum_name,
+            "keyword": args.keyword,
+            "page": start_page,
+            "pages": pages,
+            "limit": args.limit,
+        },
+        "total_pages": total_pages,
+        "total_found": total_found,
+        "total_returned": len(topics),
+        "topics": topics,
+    }
+
+
+def _chiphell_parse_topic(page_html, page_no):
+    title_match = re.search(r"<title>(.*?)</title>", page_html, re.S)
+    title = ""
+    if title_match:
+        title = html.unescape(title_match.group(1)).split(" - ")[0].strip()
+    forum_match = re.search(
+        r'href="\?fid-(\d+)\.html">([^<]+)</a>', page_html, re.S
+    )
+    forum_id = forum_match.group(1) if forum_match else None
+    forum_name = _chiphell_clean(forum_match.group(2)) if forum_match else None
+    if not forum_name and forum_id:
+        forum_name = CHIPHELL_FORUMS.get(forum_id)
+
+    marks = list(re.finditer(r'<p class="author">\s*(.*?)</p>', page_html, re.S))
+    posts = []
+    for idx, mark in enumerate(marks):
+        head = mark.group(1)
+        end = marks[idx + 1].start() if idx + 1 < len(marks) else len(page_html)
+        body_html = page_html[mark.end():end]
+        stop = re.search(r'<div class="page">|<div id="end">', body_html)
+        if stop:
+            body_html = body_html[:stop.start()]
+
+        author_m = re.search(r"<strong>(.*?)</strong>", head, re.S)
+        if not author_m:
+            author_m = re.search(r"<a\b[^>]*>(.*?)</a>", head, re.S)
+        author = _chiphell_clean(author_m.group(1)) if author_m else ""
+        date_m = re.search(r"发表于\s*(.*?)\s*(?:<br|$)", head, re.S)
+        posted = _chiphell_clean(date_m.group(1)) if date_m else ""
+        subject = ""
+        subj_m = re.match(r"\s*<h3>(.*?)</h3>", body_html, re.S)
+        if subj_m:
+            subject = _chiphell_clean(subj_m.group(1))
+            body_html = body_html[subj_m.end():]
+        text = html_to_text(body_html)
+        if not text and not subject:
+            continue
+        post = {
+            "author": author,
+            "posted": posted,
+            "subject": subject,
+            "text": text,
+        }
+        posts.append(post)
+    return title, forum_id, forum_name, posts
+
+
+def cmd_chiphell_topic(args):
+    tid = int(args.id)
+    start_page = max(1, args.page)
+    want = args.posts if args.posts and args.posts > 0 else 30
+    want = min(want, 300)
+    max_len = args.max_len if args.max_len is not None else 2000
+    posts = []
+    title = ""
+    forum_id = None
+    forum_name = None
+    total_pages = None
+    page_no = start_page
+    while len(posts) < want:
+        url = CHIPHELL_ARCHIVER + f"tid-{tid}.html"
+        if page_no > 1:
+            url += f"?page={page_no}"
+        try:
+            page_html = _get(url, accept="text/html, application/xhtml+xml")
+        except FetchError:
+            if posts:
+                break
+            raise
+        t, fid, fname, page_posts = _chiphell_parse_topic(page_html, page_no)
+        if not title and t:
+            title = t
+        if not forum_id and fid:
+            forum_id = fid
+        if not forum_name and fname:
+            forum_name = fname
+        pages_here = _chiphell_pages(page_html)
+        total_pages = pages_here if total_pages is None else max(total_pages, pages_here)
+        if not page_posts:
+            break
+        posts.extend(page_posts)
+        if page_no >= total_pages:
+            break
+        page_no += 1
+    if not posts:
+        raise FetchError(f"Chiphell thread {tid} 没有解析到帖子（页面结构可能变化）")
+    posts = posts[:want]
+    index = 0
+    links = []
+    for post in posts:
+        index += 1
+        post["index"] = index
+        if max_len and max_len > 0 and len(post["text"]) > max_len:
+            post["text"] = post["text"][:max_len].rstrip() + "…"
+        for u in extract_links_plain(post["text"], limit=5):
+            if u not in links:
+                links.append(u)
+    if start_page == 1 and posts:
+        # keep stable field order: index first
+        ordered = []
+        for post in posts:
+            ordered.append({
+                "index": post["index"],
+                "author": post["author"],
+                "posted": post["posted"],
+                "subject": post["subject"],
+                "text": post["text"],
+            })
+        posts = ordered
+    return {
+        "source": "Chiphell / " + (forum_name or "帖子"),
+        "id": tid,
+        "title": title,
+        "url": f"{CHIPHELL_BASE}/thread-{tid}-1-1.html",
+        "archiver_url": f"{CHIPHELL_ARCHIVER}tid-{tid}.html",
+        "forum": {"id": forum_id, "name": forum_name},
+        "query": {
+            "tid": tid,
+            "page": start_page,
+            "posts": want,
+            "max_len": max_len,
+        },
+        "total_pages": total_pages,
+        "posts_returned": len(posts),
+        "links": links[:10],
+        "posts": posts,
+    }
+
+
+# --------------------------------------------------------------------------
 # CLI
 # --------------------------------------------------------------------------
 def _print(obj):
@@ -658,7 +915,7 @@ def _print(obj):
 
 
 def main(argv=None):
-    p = argparse.ArgumentParser(description="其他软件分享社区只读读取器（V2EX / GitHub / Hacker News / Product Hunt / Reddit / GetFoss）")
+    p = argparse.ArgumentParser(description="其他社区只读读取器（V2EX / GitHub / Hacker News / Product Hunt / Reddit / GetFoss / Chiphell）")
     sub = p.add_subparsers(dest="site", required=True)
 
     v = sub.add_parser("v2ex", help="V2EX：节点帖子列表 / 单帖详情")
@@ -722,6 +979,23 @@ def main(argv=None):
     ga = gfsub.add_parser("app", help="单个 App 详情（JSON-LD）")
     ga.add_argument("slug", help="owner/repo，如 rustdesk/rustdesk")
     ga.set_defaults(func=cmd_getfoss_app)
+
+    ch = sub.add_parser("chiphell", help="Chiphell：硬件/数码论坛板块列表与帖子（只读 Archiver）")
+    chsub = ch.add_subparsers(dest="action", required=True)
+    cl = chsub.add_parser("list", help="板块帖子列表（Archiver）")
+    cl.add_argument("--fid", default=None, help="板块 id；默认 146")
+    cl.add_argument("--board", default=None, help="板块名，如 电脑讨论(新)/原创分享(新)/家居/交易区/新品纽斯")
+    cl.add_argument("--keyword", default=None, help="本地按标题子串过滤（只匹配已抓取的页面）")
+    cl.add_argument("--page", type=int, default=1, help="起始页（默认 1）")
+    cl.add_argument("--pages", type=int, default=1, help="抓取连续多少页（默认 1；配 --keyword 可多扫几页）")
+    cl.add_argument("--limit", type=int, default=30)
+    cl.set_defaults(func=cmd_chiphell_list)
+    ct = chsub.add_parser("topic", help="帖子正文 + 回复（Archiver，免登录）")
+    ct.add_argument("id", type=int, help="帖子 id，如 https://www.chiphell.com/thread-2723055-1-1.html -> 2723055")
+    ct.add_argument("--page", type=int, default=1, help="起始页（默认 1）")
+    ct.add_argument("--posts", type=int, default=30, help="最多读取多少楼（默认 30，跨页自动续读）")
+    ct.add_argument("--max-len", type=int, default=2000, help="每楼正文最多字符（0=不限，默认 2000）")
+    ct.set_defaults(func=cmd_chiphell_topic)
 
     args = p.parse_args(argv)
     try:
